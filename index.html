@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<title>DailyDuo · Haushalt & Rätsel</title>
+<meta name="theme-color" content="#e7f1eb">
+<style>
+:root{
+  --bg:#e7f1eb; --panel:#ffffff; --text:#101311; --muted:#56625d; --border:#dee6e1;
+  --accent:#2fd08f; --coin:#f6c44f;
+  --surface-2:#f6f3ee; --surface-3:#ecf4ef;
+  --shadow:0 10px 24px rgba(0,0,0,.07);
+  --radius:18px;
+}
+.theme-dark{
+  --bg:#0c1110; --panel:#111816; --text:#eef6f2; --muted:#b7c2bc; --border:#1f2a24;
+  --surface-2:#0f1915; --surface-3:#12221a; --coin:#f7b84b;
+}
+*{box-sizing:border-box}html,body{margin:0;height:100%;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+body{background:var(--bg);color:var(--text)}
+#bgLayer{position:fixed;inset:0;z-index:-2;background:linear-gradient(180deg,#e7f1eb 0%, #f5efe6 100%);transition:background .25s ease,opacity .25s ease}
+.app{min-height:100vh;display:flex;flex-direction:column}
+header{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--surface-3);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:10}
+.brand{font-weight:800;font-size:18px}
+.hud{display:flex;align-items:center;gap:8px}
+.pill{background:var(--surface-2);border:1px solid var(--border);border-radius:999px;padding:6px 10px;font-size:12px;color:var(--muted)}
+button{border:1px solid var(--border);background:var(--surface-2);color:var(--text);padding:10px 12px;border-radius:12px;font-weight:600;cursor:pointer;box-shadow:0 2px 0 rgba(0,0,0,.06)}
+button.primary{background:var(--accent);color:#062016;border-color:#28bf84}
+button.icon{background:var(--surface-2);color:var(--muted)}
+.content{padding:18px 12px 12px;display:grid;gap:12px}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow)}
+.progress{height:8px;background:var(--surface-2);border:1px solid var(--border);border-radius:999px;overflow:hidden}.bar{height:100%;background:var(--accent);width:0%}
+.tag{font-size:12px;padding:6px 10px;border-radius:999px;border:1px solid var(--border);background:var(--surface-2);color:var(--muted)}
+.info{font-size:12px;color:var(--muted)}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.section{border:1px solid var(--border);border-radius:16px;overflow:hidden;box-shadow:var(--shadow)}
+.section header{display:flex;justify-content:space-between;align-items:center;padding:12px;background:var(--surface-3)}
+.section .body{padding:12px;display:grid;gap:10px}
+.collapsed .body{display:none}
+.task{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;border:1px solid var(--border);border-radius:16px;background:linear-gradient(180deg,var(--panel),var(--surface-2));flex-wrap:wrap}
+.left{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1}
+.meta{display:flex;gap:6px;flex-wrap:wrap}
+.actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.coin{color:var(--coin);font-weight:800}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:12px;z-index:100}
+.dialog{max-width:940px;width:100%;max-height:92vh;overflow:auto;background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:16px;box-shadow:var(--shadow)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.input, select, textarea{width:100%;padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--surface-2);color:var(--text)}
+.snackbar{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;background:var(--panel);border:1px solid var(--border);color:var(--text);padding:10px 12px;border-radius:12px;display:none;gap:12px;align-items:center;z-index:120}
+.snackbar.show{display:flex}
+.banner{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--border);padding:10px 14px;border-radius:12px;display:none;z-index:130;box-shadow:var(--shadow)}
+.banner.show{display:block;animation:fade 5.5s ease both}
+@keyframes fade{0%{opacity:0;transform:translate(-50%,-8px)}10%{opacity:1;transform:translate(-50%,0)}85%{opacity:1}100%{opacity:0}}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:125;display:none}
+.btn-sm{padding:6px 10px !important; font-size:13px !important;}
+/* Sudoku 9x9 */
+#sudoku9{display:grid;grid-template-columns:repeat(9,1fr);gap:0;border:2px solid var(--border);border-radius:12px;overflow:hidden;width:min(92vw, 540px);max-width:100%;margin:0 auto;background:var(--panel)}
+.cell{aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;border:1px solid var(--border);font-size:clamp(16px, 3.8vw, 20px);cursor:pointer;user-select:none}
+.cell.fixed{background:var(--surface-2);font-weight:700}
+.cell.selected{outline:2px solid var(--accent)}
+.cell.blockR{border-right:2px solid var(--muted)}
+.cell.blockB{border-bottom:2px solid var(--muted)}
+.numbar{display:flex;justify-content:center;gap:6px;margin-top:8px;flex-wrap:wrap}
+.numbar button{width:min(10vw,42px);height:min(10vw,42px)}
+@media(min-width:900px){ .content{grid-template-columns:1fr 1fr} }
+</style>
+</head>
+<body>
+<canvas id="confetti"></canvas>
+<div id="bgLayer"></div>
+<div class="app">
+  <header>
+    <div class="row">
+      <div class="brand">DailyDuo <span class="info" style="font-weight:600;margin-left:6px;color:#d33">(IN-HEUTE SAFE v4 • 2025-08-09 19:11)</span></div>
+      <span class="pill" id="hudTeam">—</span>
+    </div>
+    <div class="hud">
+      <button id="openStats" class="icon">📊</button>
+      <button id="openSettings" class="icon">⚙️</button>
+    </div>
+  </header>
+
+  <div class="content">
+    <div class="card" style="margin-top:4px">
+      <div class="row" style="justify-content:space-between;align-items:flex-start; margin-top:2px">
+        <div class="row" style="gap:8px;flex-wrap:wrap">
+          <div>💰 <b id="meCoins">0</b> / <b id="goal">10</b> (ich)</div>
+          <span class="tag">Team: <b id="teamCoins">0</b></span>
+          <span class="tag">Streak: <b id="streak">0</b></span>
+        </div>
+        <div class="row" style="gap:8px">
+          <button id="resetDay" class="icon">Heute zurücksetzen</button>
+          <button id="openPuzzle" class="primary" style="display:none">🔓 Abendrätsel</button>
+        </div>
+      </div>
+      <div class="progress" style="margin-top:6px"><div class="bar" id="bar"></div></div>
+      <div class="info">Ab <b>10 Coins</b> (pro Person) wird das Abendrätsel freigeschaltet.</div>
+      <div id="memberList" class="row" style="margin-top:6px;flex-wrap:wrap"></div>
+      <div id="michiPlaceholder" class="row" style="display:none;margin-top:6px">
+        <div class="pill" style="opacity:0.75">Michi: <b>0</b> 🪙 · <span class="info">noch nicht aktiv</span></div>
+      </div>
+    </div>
+
+    <div class="card" id="challengeCard" style="border-width:2px;border-color:#28bf84">
+      <div class="row" style="justify-content:space-between;align-items:center">
+        <div class="row" style="gap:10px; align-items:center">
+          <span class="tag" style="font-size:14px;padding:8px 12px; font-weight:700">🎯 Tages-Challenge</span>
+          <span id="dailyChallengeText" class="info" style="font-size:14px"></span>
+        </div>
+        <div class="row" style="gap:8px">
+          <button id="completeChallenge" class="primary btn-sm">✓ erledigt (+1)</button>
+          <button id="rerollChallenge" class="icon btn-sm">🎲 neu</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="section" id="sec_today">
+      <header><div><b>Heute</b></div><button class="icon toggle" data-target="sec_today">▼</button></header>
+      <div class="body" id="list_today"></div>
+    </div>
+
+    <div class="section collapsed" id="sec_week">
+      <header><div><b>Diese Woche</b></div><button class="icon toggle" data-target="sec_week">▶</button></header>
+      <div class="body" id="list_week"></div>
+    </div>
+
+    <div class="section collapsed" id="sec_quick">
+      <header><div><b>Quickaufgaben</b> <span class="tag">immer verfügbar</span></div><button class="icon toggle" data-target="sec_quick">▶</button></header>
+      <div class="body" id="list_quick"></div>
+    </div>
+
+    <div class="section collapsed" id="sec_custom">
+      <header><div><b>Manuell hinzugefügt</b></div><button class="icon toggle" data-target="sec_custom">▶</button></header>
+      <div class="body" id="list_custom"></div>
+    </div>
+
+    <div class="section collapsed" id="sec_history">
+      <header><div><b>Historie (heute)</b></div><button class="icon toggle" data-target="sec_history">▶</button></header>
+      <div class="body" id="history"></div>
+    </div>
+  </div>
+</div>
+
+<div class="snackbar" id="snackbar"><div id="snackText">Erledigt</div><button id="undoBtn" class="icon">Rückgängig</button></div>
+<div class="banner" id="banner"><b id="bannerText"></b></div>
+
+<!-- Einstellungen -->
+<div class="modal" id="settingsModal">
+  <div class="dialog">
+    <div class="row" style="justify-content:space-between; position:sticky; top:0; background:inherit; padding-bottom:8px; z-index:1">
+      <h3>⚙️ Einstellungen</h3>
+      <button id="closeSettings" class="icon">Schließen</button>
+    </div>
+
+    <div class="grid2">
+      <div>
+        <label>Dein Name</label>
+        <input id="profileName" class="input" placeholder="z. B. Steffi">
+      </div>
+      <div>
+        <label>Team-ID</label>
+        <input id="teamId" class="input" placeholder="z. B. steffi-michi">
+      </div>
+    </div>
+
+    <div class="sep" style="height:1px;background:var(--border);margin:12px 0"></div>
+    <h4>Cloud-Sync</h4>
+    <div>
+      <label>Firebase Config (JSON)</label>
+      <textarea id="fbConfig" class="input" rows="5" placeholder='{"apiKey":"...","authDomain":"...","databaseURL":"...","projectId":"...","appId":"...","messagingSenderId":"..."}'></textarea>
+      <div class="row" style="justify-content:flex-end;gap:8px;margin-top:6px">
+        <button id="testSync" class="icon">Sync testen</button>
+      </div>
+    
+    <div class="sep" style="height:1px;background:var(--border);margin:12px 0"></div>
+    <h4>Teammitglied einladen</h4>
+    <div class="row" style="gap:8px;flex-wrap:wrap">
+      <button id="inviteMake" class="primary">🔗 Link erzeugen</button>
+      <button id="inviteCopy" class="icon" disabled>📋 Link kopieren</button>
+    </div>
+    <input id="inviteLink" class="input" readonly placeholder="Erst Link erzeugen">
+</div>
+
+    <div class="sep" style="height:1px;background:var(--border);margin:12px 0"></div>
+    <h4>Design</h4>
+    <div class="grid3">
+      <div>
+        <label>Theme</label>
+        <select id="themeSel" class="input">
+          <option value="light">Hell (Standard)</option>
+          <option value="dark">Dunkel</option>
+        </select>
+      </div>
+      <div>
+        <label>Hintergrund</label>
+        <select id="bgSel" class="input">
+          <option value="gradient">Verlauf Grün→Beige</option>
+          <option value="solid-green">Einfarbig Grün</option>
+          <option value="solid-light">Einfarbig Hell</option>
+          <option value="pattern-bubbles">Seifenblasen</option>
+          <option value="pattern-grid">Karos</option>
+          <option value="pattern-lines">Linien</option>
+        </select>
+      </div>
+      <div>
+        <label>Kontrast-Autofix</label>
+        <select id="contrastSel" class="input">
+          <option value="auto">Auto</option>
+          <option value="force-dark">Dunkle Schrift erzwingen</option>
+          <option value="force-light">Helle Schrift erzwingen</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="sep" style="height:1px;background:var(--border);margin:12px 0"></div>
+    <h4>Benutzerdefinierte Aufgaben</h4>
+    <div class="grid3">
+      <div><input id="ct_title" class="input" placeholder="Titel z. B. Geländer abwischen"></div>
+      <div><input id="ct_emoji" class="input" placeholder="Emoji z. B. 🧽"></div>
+      <div><input id="ct_coins" class="input" type="number" min="1" max="10" value="2" placeholder="Coins"></div>
+    </div>
+    <div class="grid3" style="margin-top:6px">
+      <div><input id="ct_interval" class="input" type="number" min="1" max="60" value="7" placeholder="Intervall (Tage)"></div>
+      <div>
+        <select id="ct_where" class="input">
+          <option value="today">Heute</option>
+          <option value="week">Diese Woche</option>
+        </select>
+      </div>
+      <div class="row" style="justify-content:flex-end"><button id="ct_add" class="primary">➕ Aufgabe hinzufügen</button></div>
+    </div>
+
+    <div class="sep" style="height:1px;background:var(--border);margin:12px 0"></div>
+    <div class="row" style="justify-content:flex-end; gap:8px">
+      <button id="saveSettings" class="primary">Speichern</button>
+    </div>
+  </div>
+</div>
+
+<!-- Puzzle Modal -->
+<div class="modal" id="puzzleModal">
+  <div class="dialog">
+    <div class="row" style="justify-content:space-between; position:sticky; top:0; background:inherit; padding-bottom:8px; z-index:1">
+      <h3>🧩 Abendrätsel – wähle 2 von 4</h3>
+      <button id="closePuzzle" class="icon">Schließen</button>
+    </div>
+
+    <!-- Category Tiles -->
+    <div id="puzzleTiles" class="row" style="gap:10px; flex-wrap:wrap; margin-bottom:8px">
+      <button class="primary btn-sm" data-open="facts">🧠 Unnützes Wissen</button>
+      <button class="icon btn-sm" data-open="joke">😂 Flachwitz</button>
+      <button class="icon btn-sm" data-open="estimate">❓ Schätzfrage</button>
+      <button class="icon btn-sm" data-open="sudoku">🔢 Sudoku 9×9</button>
+    </div>
+
+    <!-- Panes -->
+    <div id="pane-facts" style="display:none"></div>
+    <div id="pane-joke" style="display:none"></div>
+    <div id="pane-estimate" style="display:none"></div>
+    <div id="pane-sudoku" style="display:none"></div>
+
+    <div class="sep" style="height:1px;background:var(--border);margin:12px 0"></div>
+    <div id="puzzleStatus" class="info">Fortschritt: 0/2 erledigt</div>
+    <button id="finishPuzzle" class="primary" disabled>Rätsel abschließen</button>
+  </div>
+</div>
+
+<!-- Statistik Modal -->
+<div class="modal" id="statsModal">
+  <div class="dialog">
+    <div class="row" style="justify-content:space-between">
+      <h3>📊 Statistik</h3>
+      <button id="closeStats" class="icon">Schließen</button>
+    </div>
+    <canvas id="statsCanvas" width="860" height="360" style="width:100%;max-width:860px;border:1px solid var(--border);border-radius:12px;background:var(--panel)"></canvas>
+    <div class="info" style="margin-top:8px">Vergleich (heute / Woche)</div>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js">
+/* ===== In-Heute: Safe wrapper for taskRow (no brittle edits) ===== */
+(function(){
+  const tryWrap = ()=>{
+    if(typeof window.taskRow !== 'function') { requestAnimationFrame(tryWrap); return; }
+    const _orig = window.taskRow;
+    window.taskRow = function(task, dueLabel, origin='core'){
+      const row = _orig(task, dueLabel, origin);
+      try{
+        row.dataset.taskId = task && task.id ? task.id : '';
+        const actions = row.querySelector('.actions');
+        if(!actions) return row;
+
+        if(dueLabel && dueLabel.trim() !== '') {
+          actions.innerHTML = '';
+          const mv = document.createElement('button');
+          mv.className = 'primary';
+          mv.textContent = '➡ In Heute verschieben';
+          mv.onclick = ()=> forceIntoToday(task.id);
+          actions.appendChild(mv);
+        } else {
+          const btn = actions.querySelector('button');
+          if(btn){
+            const prev = btn.onclick;
+            btn.onclick = ()=>{ try{ clearForced(task.id); }catch(e){}; if(prev) prev(); };
+          }
+        }
+      }catch(e){}
+      return row;
+    };
+  };
+  tryWrap();
+})();
+
+window.addEventListener('error', e=>{ try{ showBanner('Fehler: '+(e.message||'unbekannt')); }catch(_){} });
+</script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js">
+/* ===== In-Heute: Safe wrapper for taskRow (no brittle edits) ===== */
+(function(){
+  const tryWrap = ()=>{
+    if(typeof window.taskRow !== 'function') { requestAnimationFrame(tryWrap); return; }
+    const _orig = window.taskRow;
+    window.taskRow = function(task, dueLabel, origin='core'){
+      const row = _orig(task, dueLabel, origin);
+      try{
+        row.dataset.taskId = task && task.id ? task.id : '';
+        const actions = row.querySelector('.actions');
+        if(!actions) return row;
+
+        if(dueLabel && dueLabel.trim() !== '') {
+          actions.innerHTML = '';
+          const mv = document.createElement('button');
+          mv.className = 'primary';
+          mv.textContent = '➡ In Heute verschieben';
+          mv.onclick = ()=> forceIntoToday(task.id);
+          actions.appendChild(mv);
+        } else {
+          const btn = actions.querySelector('button');
+          if(btn){
+            const prev = btn.onclick;
+            btn.onclick = ()=>{ try{ clearForced(task.id); }catch(e){}; if(prev) prev(); };
+          }
+        }
+      }catch(e){}
+      return row;
+    };
+  };
+  tryWrap();
+})();
+
+window.addEventListener('error', e=>{ try{ showBanner('Fehler: '+(e.message||'unbekannt')); }catch(_){} });
+</script>
+<script>
+/* ===== Content (unchanged core tasks etc.) ===== */
+const CONTENT={dailyGoal:10,tasks:[
+{id:"groceries",emoji:"🛒",title:"Einkaufen",desc:"Einkauf erledigen (Lebensmittel, Haushalt)",coins:8,interval:7},
+{id:"dust_all",emoji:"🧹",title:"Staubwischen gesamt",desc:"Alle Räume komplett staubwischen",coins:4,interval:7},
+{id:"couch_vac",emoji:"🛋",title:"Couch absaugen",desc:"Sofa absaugen inkl. Ritzen",coins:3,interval:14},
+{id:"dish_both",emoji:"🍽",title:"Spülmaschine aus- und einräumen",desc:"Komplette Spülmaschine be- und entladen",coins:3,interval:2},
+{id:"laundry_putaway",emoji:"🧺",title:"Wäsche abhängen & verräumen",desc:"Trockene Wäsche holen & verstauen",coins:2,interval:2},
+{id:"dog_area",emoji:"🐶",title:"Hundebereich sauber machen",desc:"Fressnapf reinigen, Liegeplatz absaugen/abwischen",coins:4,interval:7},
+{id:"oven",emoji:"🧽",title:"Ofen putzen",desc:"Innenraum reinigen",coins:5,interval:30},
+{id:"kettle",emoji:"☕",title:"Wasserkocher entkalken",desc:"Mit Entkalker oder Essiglösung reinigen",coins:4,interval:30},
+{id:"dock_robot",emoji:"🤖",title:"Dockingstation & Staubsaugroboter reinigen",desc:"Behälter leeren, Filter säubern, Station abwischen",coins:4,interval:30},
+{id:"toilet_only",emoji:"🚽",title:"Toilettenreinigung",desc:"Nur Toiletten gründlich putzen",coins:3,interval:7,weekday:3},
+{id:"bath_wc",emoji:"🛁",title:"Bad & Toiletten reinigen",desc:"Waschbecken, Dusche, WC, Spiegel reinigen",coins:6,interval:7},
+{id:"coffee_toaster",emoji:"☕",title:"Kaffeemaschinen- & Toasterbereich säubern",desc:"Bereich um Geräte wischen & Krümel entfernen",coins:3,interval:7},
+],quick:[
+{id:"shelf_dust_one",emoji:"📚",title:"Regalboden entstauben",desc:"Nur ein Fach abwischen, Staub entfernen",coins:2},
+{id:"decor_clean",emoji:"🕯",title:"Deko reinigen",desc:"Vasen, Figuren, Kerzenhalter kurz abwischen",coins:2},
+{id:"desk_drawer",emoji:"📎",title:"Schreibtischschublade sortieren",desc:"Müll raus, Nützliches ordentlich legen",coins:2},
+{id:"frame_clean",emoji:"🖼",title:"Bild oder Spiegel putzen",desc:"Glas reinigen, Rahmen abstauben",coins:2},
+{id:"handles_sanitize",emoji:"🧴",title:"Türklinken abwischen",desc:"Häufige Griffe kurz reinigen",coins:2},
+{id:"cutlery_tray",emoji:"🍵",title:"Besteckschublade auswischen",desc:"Einsatz leeren und auswischen",coins:3},
+{id:"spice_shelf",emoji:"🧂",title:"Gewürzregal abwischen",desc:"Fronten & Ablagefläche",coins:2},
+{id:"tp_stock",emoji:"🧻",title:"Toilettenpapier auffüllen",desc:"Rollen füllen",coins:2},
+{id:"closet_five",emoji:"👗",title:"Kleiderschrank 5-Min-Check",desc:"5 Teile richten",coins:2},
+{id:"pantry_shelf",emoji:"🥫",title:"Vorratsschrank ein Fach ordnen",desc:"Abgelaufenes entsorgen, Rest sortieren",coins:3},
+]};
+
+/* ===== Daily content pools for puzzle categories ===== */
+const FUN_FACTS=[
+  "Ein durchschnittliches Kopfkissen wiegt nach 2 Jahren bis zu 10% mehr – wegen Hautschuppen und Staub.",
+  "Essig löst Kalk – aber nicht auf Naturstein verwenden.",
+  "Ein Kühlschrank arbeitet am effizientesten, wenn er zu etwa 2/3 gefüllt ist.",
+  "Hausstaub besteht zu großen Teilen aus Hautschuppen – lecker.",
+  "Mikrofasertücher reinigen mit Wasser oft besser als Reiniger."
+];
+const JOKES=[
+  "Ich hab heute Staub gewischt. Der Staub war not amused.",
+  "Wie nennt man einen Bumerang, der nicht zurückkommt? Stock.",
+  "Was ist orange und geht über die Berge? – Eine Wanderine.",
+  "Treffen sich zwei Gabeln. Sagt die eine: ‚Lass uns mal eine ruhige Kugel schieben.‘",
+  "Warum können Geheimagenten nicht putzen? – Zu viele Undercover-Einsätze."
+];
+const ESTIMATES=[
+  {q:"Wie viele Liter Wasser verbraucht eine 5‑Minuten‑Dusche ungefähr?", unit:"Liter", answer:60, tol:20},
+  {q:"Wie oft pro Woche sollte man ein Handtuch wechseln (Durchschnitt)?", unit:"×/Woche", answer:2, tol:1},
+  {q:"Wie viel Grad hat die Eco‑Wäsche meist?", unit:"°C", answer:40, tol:10}
+];
+
+/* ===== Sudoku (9x9) simple pool ===== */
+const SUDOKU = [
+  {
+    grid:[
+      [5,3,0,0,7,0,0,0,0],
+      [6,0,0,1,9,5,0,0,0],
+      [0,9,8,0,0,0,0,6,0],
+      [8,0,0,0,6,0,0,0,3],
+      [4,0,0,8,0,3,0,0,1],
+      [7,0,0,0,2,0,0,0,6],
+      [0,6,0,0,0,0,2,8,0],
+      [0,0,0,4,1,9,0,0,5],
+      [0,0,0,0,8,0,0,7,9]
+    ],
+    solution:[
+      [5,3,4,6,7,8,9,1,2],
+      [6,7,2,1,9,5,3,4,8],
+      [1,9,8,3,4,2,5,6,7],
+      [8,5,9,7,6,1,4,2,3],
+      [4,2,6,8,5,3,7,9,1],
+      [7,1,3,9,2,4,8,5,6],
+      [9,6,1,5,3,7,2,8,4],
+      [2,8,7,4,1,9,6,3,5],
+      [3,4,5,2,8,6,1,7,9]
+    ]
+  }
+];
+
+/* ===== State ===== */
+/* ===== In-Heute: Helpers (safe) ===== */
+if(!state.forcedToday){ state.forcedToday = []; }
+function isForcedToday(id){ return Array.isArray(state.forcedToday) && state.forcedToday.includes(id); }
+function forceIntoToday(id){
+  if(!Array.isArray(state.forcedToday)) state.forcedToday = [];
+  if(!state.forcedToday.includes(id)){ state.forcedToday.push(id); save(); syncUpload(true); }
+  toast('In „Heute“ verschoben');
+  renderAll();
+}
+function clearForced(id){
+  if(!Array.isArray(state.forcedToday)) return;
+  const i = state.forcedToday.indexOf(id);
+  if(i>=0){ state.forcedToday.splice(i,1); save(); syncUpload(true); }
+}
+
+const SKEY='dailyduo_state_v13';
+const today=new Date(); const iso=d=>d.toISOString().slice(0,10);
+let state=JSON.parse(localStorage.getItem(SKEY)||'null');
+if(!state){ state={date:iso(today), me:{name:'Steffi', coins:0}, team:{coins:0}, members:{}, tasks:{}, history:[], puzzle:false, goalShown:false, fb:{cfg:null, teamId:''}, ui:{theme:'light',bg:'gradient',contrast:'auto'}, custom:[], streak:0, challenge:{date:'',text:'',done:false,rerolled:false}};}
+if(state.date!==iso(today)){ state.date=iso(today); state.me.coins=0; state.team.coins=0; state.history=[]; state.puzzle=false; state.goalShown=false; state.challenge={date:'',text:'',done:false,rerolled:false}; }
+function save(){ localStorage.setItem(SKEY, JSON.stringify(state)); }
+function $(id){ return document.getElementById(id); }
+
+/* ===== Theme & BG ===== */
+function setBodyTheme(){
+  document.body.classList.toggle('theme-dark', state.ui.theme==='dark');
+  const bg=$('bgLayer'); bg.className=''; bg.style.background='linear-gradient(180deg,#e7f1eb 0%, #f5efe6 100%)';
+}
+
+/* ===== UI Helpers + Undo ===== */
+let undoStack=null; // {type:'task', id, coins, origin:'core/custom/quick'}
+function addHistory(text, who, undoMeta){ const entry={t:new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}), text, who, undo:undoMeta||null}; state.history.unshift(entry); save(); }
+function toast(m){ $('snackText').textContent=m; $('snackbar').classList.add('show'); setTimeout(()=>{$('snackbar').classList.remove('show');}, 6000); }
+function showBanner(m){ const b=$('banner'); $('bannerText').textContent=m; b.classList.add('show'); setTimeout(()=>b.classList.remove('show'), 4200); }
+function confetti(){
+  const c=$('confetti'); const ctx=c.getContext('2d'); const W=c.width=innerWidth, H=c.height=innerHeight; c.style.display='block';
+  const parts=Array.from({length:140},()=>({x:Math.random()*W,y:-20-Math.random()*H*.3,vx:(Math.random()-.5)*2,vy:2+Math.random()*3,size:4+Math.random()*6,rot:Math.random()*Math.PI,vr:(Math.random()-.5)*.2,color:`hsl(${Math.floor(Math.random()*360)},80%,60%)`}));
+  (function loop(){ ctx.clearRect(0,0,W,H); parts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.rot+=p.vr;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.fillStyle=p.color;ctx.fillRect(-p.size/2,-p.size/2,p.size,p.size);ctx.restore();}); if(parts[0].y<H+40) requestAnimationFrame(loop); else c.style.display='none'; })();
+}
+const FUN_MSG=[
+  "🎉 Tagesziel geknackt – läuft bei dir!",
+  "😎 Mission erledigt. Jetzt ist Sofa-Zeit.",
+  "🏆 10 Coins – Bossfight Haushalt: gewonnen.",
+  "✨ Level up! Zeit fürs Rätsel!",
+  "🥇 Sauberer Sieg – weiter so!"
+];
+function celebrate(){ const msg=FUN_MSG[Math.floor(Math.random()*FUN_MSG.length)]; showBanner(msg); confetti(); }
+function award(n, why, undoMeta){
+  state.me.coins = Math.max(0, state.me.coins + n);
+  addHistory(`+${n} 🪙 · ${why}`, state.me.name||'Ich', undoMeta||null);
+  if(undoMeta){ undoStack=undoMeta; $('undoBtn').onclick=doUndo; toast("Erledigt – Rückgängig?"); }
+  if(state.me.coins>=CONTENT.dailyGoal){ state.puzzle=true; if(!state.goalShown){ state.goalShown=true; celebrate(); } }
+  renderHUD(); syncUpload();
+}
+function doUndo(){
+  if(!undoStack) return;
+  state.me.coins = Math.max(0, state.me.coins - (undoStack.coins||0));
+  if(undoStack.type==='task' && undoStack.origin==='core' && state.tasks[undoStack.id]){
+    delete state.tasks[undoStack.id];
+  }
+  addHistory(`↩ Rückgängig · ${undoStack.title}`, state.me.name||'Ich', null);
+  undoStack=null;
+  save(); renderAll(); syncUpload(true);
+}
+
+/* ===== Challenge ===== */
+const DAILY_CHALLENGES=[
+"5 Dinge an ihren Platz zurückräumen","Tisch oder Arbeitsfläche abwischen","Ein Regalbrett entstauben","Eine Sofadecke oder ein Kissen aufschütteln",
+"Einen kleinen Bereich fegen","Einen Spiegel oder eine Glasscheibe wischen","3 alte Zettel entsorgen","Schuhbereich ordnen","Müllbeutel rausbringen"
+];
+function pickDailyChallenge(){ if(state.challenge && state.challenge.date===iso(today) && state.challenge.text) return; const idx=Math.floor(Math.random()*DAILY_CHALLENGES.length); state.challenge={date:iso(today),text:DAILY_CHALLENGES[idx],done:false,rerolled:false}; save(); syncUpload(true); }
+function updateChallengeUI(){ $('dailyChallengeText').textContent = state.challenge && state.challenge.text ? state.challenge.text+(state.challenge.done?' · erledigt':'') : '—'; $('rerollChallenge').disabled = !!(state.challenge && state.challenge.rerolled); }
+$('completeChallenge').onclick=()=>{ if(!state.challenge||state.challenge.done) return; state.challenge.done=true; award(1,'Tages-Challenge'); updateChallengeUI(); };
+$('rerollChallenge').onclick=()=>{ if(!state.challenge||state.challenge.rerolled) return; state.challenge.rerolled=true; state.challenge.text = DAILY_CHALLENGES[(Math.floor(Math.random()*DAILY_CHALLENGES.length))]; state.challenge.done=false; save(); updateChallengeUI(); syncUpload(); };
+
+/* ===== Tasks ===== */
+function lastDone(id){ return state.tasks[id]||null; }
+function daysSince(s){ if(!s) return Infinity; const d=new Date(s); return Math.floor((today-d)/86400000); }
+const WEEKDAY = today.getDay();
+function isDue(t){ if(t.weekday!==undefined && t.weekday!==WEEKDAY) return false; const last=lastDone(t.id); if(!last) return true; return daysSince(last)>=t.interval; }
+function dueInDays(t){ if(t.weekday!==undefined){ const delta=(t.weekday-WEEKDAY+7)%7; return delta===0?7:delta; } const last=lastDone(t.id); if(!last) return 0; const d=t.interval-daysSince(last); return d>0?d:0; }
+
+function taskRow(task, dueLabel, origin='core'){
+  const row=document.createElement('div'); row.className='task';
+  const left=document.createElement('div'); left.className='left';
+  left.innerHTML = `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b>${task.emoji||''} ${task.title}</b></div>
+  <div class="meta"><span class="tag"><span class="coin">+${task.coins} 🪙</span></span>${task.interval?`<span class="tag">${task.interval} Tage</span>`:''}${dueLabel?`<span class="tag">${dueLabel}</span>`:''}${task.weekday!==undefined?`<span class="tag">nur ${['So','Mo','Di','Mi','Do','Fr','Sa'][task.weekday]}</span>`:''}</div>
+  <div class="info">${origin==='core'?(state.tasks[task.id]?`Zuletzt: ${new Date(state.tasks[task.id]).toLocaleString('de-DE')}`:'Noch nie erledigt'):'Benutzerdefiniert'}</div>
+  ${task.desc?`<div class="info">${task.desc}</div>`:''}`;
+  const actions=document.createElement('div'); actions.className='actions';
+  const btn=document.createElement('button'); btn.className='primary'; btn.textContent='Erledigt';
+  btn.onclick=()=>{
+    if(origin==='core'){ state.tasks[task.id]=iso(today); award(task.coins, task.title, {type:'task', id:task.id, coins:task.coins, origin, title:task.title}); }
+    else { award(task.coins, task.title, {type:'task', id:task.id, coins:task.coins, origin, title:task.title}); }
+    renderAll();
+  };
+  actions.appendChild(btn);
+  row.appendChild(left); row.appendChild(actions);
+  return row;
+}
+
+function renderSections(){
+  const todayWrap=$('list_today'), weekWrap=$('list_week'), quickWrap=$('list_quick'), customWrap=$('list_custom');
+  todayWrap.innerHTML=''; weekWrap.innerHTML=''; quickWrap.innerHTML=''; customWrap.innerHTML='';
+  const todayTasks=[], weekTasks=[], futureTasks=[];
+  CONTENT.tasks.forEach(t=>{ if(isDue(t) || isForcedToday(t.id)) todayTasks.push(t); else { const d=dueInDays(t); (d>0 && d<=7? weekTasks: futureTasks).push({t,d}); } });
+  (todayTasks.length?todayTasks:[]).forEach(t=> todayWrap.appendChild(taskRow(t,'')));
+  if(todayTasks.length===0){ const d=document.createElement('div'); d.className='info'; d.textContent='Heute bist du fertig 🎉'; todayWrap.appendChild(d); }
+  weekTasks.sort((a,b)=>a.d-b.d).forEach(({t,d})=> weekWrap.appendChild(taskRow(t,`fällig in ${d} Tagen`)));
+  CONTENT.quick.forEach(q=>{ const t={id:'quick_'+q.id, emoji:q.emoji, title:q.title, desc:q.desc, coins:q.coins}; quickWrap.appendChild(taskRow(t,'Sofort','quick')); });
+  state.custom.forEach(ct=> customWrap.appendChild(taskRow(ct, ct.interval?`${ct.interval} Tage`:'', 'custom')));
+}
+
+function renderHistory(){
+  const wrap=$('history'); wrap.innerHTML='';
+  if(!state.history.length){ const d=document.createElement('div'); d.className='info'; d.textContent='Noch keine Einträge.'; wrap.appendChild(d); return; }
+  state.history.slice(0,24).forEach((h,idx)=>{
+    const row=document.createElement('div'); row.className='task';
+    const left=document.createElement('div'); left.className='left';
+    left.innerHTML=`<div>${h.t} · ${h.who||'—'}</div><div class="info">${h.text}</div>`;
+    row.appendChild(left);
+    const actions=document.createElement('div'); actions.className='actions';
+    if(h.undo){ const ub=document.createElement('button'); ub.className='icon'; ub.textContent='Rückgängig'; ub.onclick=()=>{ undoStack=h.undo; doUndo(); }; actions.appendChild(ub); }
+    row.appendChild(actions);
+    wrap.appendChild(row);
+  });
+}
+
+/* ===== Team Chips + Placeholder ===== */
+function memberChip(name, coins, ago, isMe){
+  const sp=document.createElement('span'); sp.className='pill'; sp.innerHTML=`${isMe?'🫵 ':''}${name}: <b>${coins}</b> 🪙 · <span class="info">zuletzt ${ago}</span>`; return sp;
+}
+function timeAgo(ts){ if(!ts) return '—'; const d=new Date(ts); const diff=Date.now()-d.getTime(); const m=Math.floor(diff/60000); if(m<1) return 'gerade eben'; if(m<60) return `vor ${m} Min`; const h=Math.floor(m/60); if(h<24) return `vor ${h} Std`; const days=Math.floor(h/24); return `vor ${days} Tg`; }
+function renderMembers(){
+  const wrap=$('memberList'); wrap.innerHTML='';
+  const members=state.members||{};
+  const entries=Object.entries(members).map(([k,v])=>({name:k.replace(/_/g,' '), coins:(v&&v.coins)||0, ago:timeAgo(v&&v.lastActive), isMe:(k===meKey())})).sort((a,b)=>a.name.localeCompare(b.name,'de'));
+  entries.forEach(m=>wrap.appendChild(memberChip(m.name, m.coins, m.ago, m.isMe)));
+  const hasMichi = entries.some(e=> e.name.toLowerCase()==='michi');
+  $('michiPlaceholder').style.display = hasMichi ? 'none' : 'flex';
+}
+
+function renderHUD(){
+  $('meCoins').textContent = state.me.coins;
+  $('teamCoins').textContent = state.team.coins;
+  $('goal').textContent = CONTENT.dailyGoal;
+  $('hudTeam').textContent = (state.fb.teamId? `Team ${state.fb.teamId}`:'Team —');
+  $('bar').style.width = Math.min(100, Math.round((state.me.coins/CONTENT.dailyGoal)*100))+'%';
+  $('openPuzzle').style.display = state.puzzle ? 'inline-flex':'none';
+  renderMembers();
+  updateChallengeUI();
+}
+
+/* ===== Firebase Sync ===== */
+let fb={app:null, db:null, unsub:null, pushing:false};
+function pathBase(){ return `teams/${state.fb.teamId}/${state.date}`; }
+function meKey(){ return (state.me.name||'Ich').replace(/[.#$\[\]]/g,'_'); }
+async function initFirebase(testOnly=false){
+  try{
+    if(!state.fb.cfg) return;
+    if(!window.firebase) return;
+    if(!fb.app){ fb.app=firebase.initializeApp(state.fb.cfg); fb.db=firebase.database(); }
+    if(fb.unsub){ fb.unsub(); fb.unsub=null; }
+    if(state.fb.teamId){
+      const base = pathBase();
+      const ref = fb.db.ref(base);
+      ref.off();
+      ref.on('value', snap=>{
+        const remote=snap.val(); if(!remote) return;
+        if(fb.pushing) return;
+        if(remote.members) state.members = remote.members;
+        let teamSum=0; if(remote.members){ Object.values(remote.members).forEach(m=> teamSum += (m && m.coins)||0); }
+        state.team.coins = teamSum;
+        if(remote.tasks) state.tasks = remote.tasks;
+        if(remote.history) state.history = remote.history;
+        if(remote.custom) state.custom = remote.custom;
+        if(remote.puzzle!==undefined) state.puzzle = !!remote.puzzle;
+        if(remote.goalShown!==undefined) state.goalShown = !!remote.goalShown;
+        save(); renderAll();
+      });
+      fb.unsub = ()=> ref.off();
+      if(!testOnly) syncUpload(true);
+    }
+    if(testOnly) alert('Firebase ok. Sync bereit.');
+  }catch(e){ console.warn(e); if(testOnly) alert('Sync-Fehler: '+e.message); }
+}
+let uploadTimer=null;
+function syncUpload(immediate=false){
+  save();
+  if(!fb.db || !state.fb.teamId) return;
+  const base = pathBase();
+  const mk = meKey();
+  const updates = {};
+  updates[`${base}/members/${mk}/coins`] = state.me.coins;
+  updates[`${base}/members/${mk}/lastActive`] = Date.now();
+  updates[`${base}/tasks`] = state.tasks;
+  updates[`${base}/history`] = state.history;
+  updates[`${base}/custom`] = state.custom;
+  updates[`${base}/puzzle`] = state.puzzle;
+  updates[`${base}/goalShown`] = state.goalShown;
+  const push=()=>{ fb.pushing=true; fb.db.ref().update(updates).finally(()=>fb.pushing=false); };
+  if(immediate){ push(); return; }
+  clearTimeout(uploadTimer); uploadTimer=setTimeout(push, 350);
+}
+
+/* ===== Puzzle 4-in-1 ===== */
+const PUZZLE={needed:2, solved:new Set()};
+
+function updatePuzzleStatus(){
+  const done=PUZZLE.solved.size;
+  $('puzzleStatus').textContent=`Fortschritt: ${done}/${PUZZLE.needed} erledigt`;
+  $('finishPuzzle').disabled = done < PUZZLE.needed;
+}
+
+function openPuzzleModal(){
+  $('puzzleModal').style.display='flex';
+  buildFacts(); buildJoke(); buildEstimate(); buildSudoku();
+  updatePuzzleStatus();
+}
+function closePuzzleModal(){ $('puzzleModal').style.display='none'; }
+$('finishPuzzle').onclick=()=>{ if(PUZZLE.solved.size>=PUZZLE.needed){ toast('Rätsel abgeschlossen ✔'); closePuzzleModal(); } };
+
+document.getElementById('puzzleTiles').addEventListener('click', (e)=>{
+  const btn=e.target.closest('button[data-open]'); if(!btn) return;
+  const key=btn.getAttribute('data-open');
+  ['facts','joke','estimate','sudoku'].forEach(k=> $('pane-'+k).style.display = (k===key)?'block':'none');
+});
+
+/* Facts */
+function buildFacts(){
+  const pane=$('pane-facts'); pane.innerHTML='';
+  const idx = (new Date().getDate()+new Date().getMonth()) % FUN_FACTS.length;
+  const box=document.createElement('div'); box.className='card'; box.innerHTML=`<b>Wusstest du schon?</b><div class="info" style="margin-top:6px">${FUN_FACTS[idx]}</div>`;
+  const done=document.createElement('button'); done.className='primary btn-sm'; done.textContent='✔ ok, weiter';
+  done.onclick=()=>{ PUZZLE.solved.add('facts'); done.disabled=true; updatePuzzleStatus(); };
+  pane.appendChild(box); pane.appendChild(done);
+}
+
+/* Joke */
+function buildJoke(){
+  const pane=$('pane-joke'); pane.innerHTML='';
+  const idx = (new Date().getDate()*3+new Date().getMonth()) % JOKES.length;
+  const box=document.createElement('div'); box.className='card'; box.innerHTML=`<b>Flachwitz des Tages</b><div class="info" style="margin-top:6px">${JOKES[idx]}</div>`;
+  const done=document.createElement('button'); done.className='primary btn-sm'; done.textContent='😄 weiter';
+  done.onclick=()=>{ PUZZLE.solved.add('joke'); done.disabled=true; updatePuzzleStatus(); };
+  pane.appendChild(box); pane.appendChild(done);
+}
+
+/* Estimate */
+function buildEstimate(){
+  const pane=$('pane-estimate'); pane.innerHTML='';
+  const idx = (new Date().getDate()*5+new Date().getMonth()) % ESTIMATES.length;
+  const q=ESTIMATES[idx];
+  const row=document.createElement('div'); row.className='card';
+  row.innerHTML=`<b>Schätzfrage</b><div class="info" style="margin-top:6px">${q.q}</div>`;
+  const input=document.createElement('input'); input.type='number'; input.placeholder=q.unit; input.className='input'; input.style.marginTop='8px';
+  const check=document.createElement('button'); check.className='primary btn-sm'; check.textContent='Prüfen'; const result=document.createElement('div'); result.className='info'; result.style.marginTop='6px';
+  check.onclick=()=>{
+    const val=parseFloat(input.value||''); if(isNaN(val)){ result.textContent='Bitte Zahl eingeben.'; return; }
+    const diff=Math.abs(val-q.answer);
+    if(diff<=q.tol){ result.textContent=`✔ Drin! Antwort: ${q.answer} ${q.unit}`; PUZZLE.solved.add('estimate'); check.disabled=true; updatePuzzleStatus(); }
+    else { result.textContent=`Knapp daneben. Antwort: ${q.answer} ${q.unit}`; }
+  };
+  pane.appendChild(row); pane.appendChild(input); pane.appendChild(check); pane.appendChild(result);
+}
+
+/* Sudoku 9x9 */
+let SUDOKU_STATE=null;
+function buildSudoku(){
+  const pane=$('pane-sudoku'); pane.innerHTML='';
+  const puzzle=SUDOKU[0];
+  const grid=document.createElement('div'); grid.id='sudoku9';
+  SUDOKU_STATE={grid:JSON.parse(JSON.stringify(puzzle.grid)), solution:puzzle.solution, sel:null};
+  for(let r=0;r<9;r++){
+    for(let c=0;c<9;c++){
+      const v=puzzle.grid[r][c];
+      const cell=document.createElement('div'); cell.className='cell';
+      if((c+1)%3===0 && c<8) cell.classList.add('blockR');
+      if((r+1)%3===0 && r<8) cell.classList.add('blockB');
+      cell.dataset.r=r; cell.dataset.c=c;
+      if(v!==0){ cell.textContent=v; cell.classList.add('fixed'); }
+      cell.onclick=()=>{
+        if(cell.classList.contains('fixed')) return;
+        document.querySelectorAll('#sudoku9 .cell').forEach(x=>x.classList.remove('selected'));
+        cell.classList.add('selected'); SUDOKU_STATE.sel={r,c,el:cell};
+      };
+      grid.appendChild(cell);
+    }
+  }
+  pane.appendChild(grid);
+  const bar=document.createElement('div'); bar.className='numbar';
+  for(let n=1;n<=9;n++){
+    const b=document.createElement('button'); b.className='icon'; b.textContent=n;
+    b.onclick=()=>{
+      if(!SUDOKU_STATE.sel) return;
+      const {r,c,el}=SUDOKU_STATE.sel;
+      SUDOKU_STATE.grid[r][c]=n; el.textContent=n;
+    };
+    bar.appendChild(b);
+  }
+  const check=document.createElement('button'); check.className='primary btn-sm'; check.textContent='Sudoku prüfen';
+  const msg=document.createElement('div'); msg.className='info'; msg.style.marginTop='6px';
+  check.onclick=()=>{
+    const ok = JSON.stringify(SUDOKU_STATE.grid)===JSON.stringify(SUDOKU_STATE.solution);
+    if(ok){ msg.textContent='✔ Korrekt!'; PUZZLE.solved.add('sudoku'); check.disabled=true; updatePuzzleStatus(); }
+    else { msg.textContent='Noch Fehler drin – versuch’s weiter.'; }
+  };
+  pane.appendChild(bar); pane.appendChild(check); pane.appendChild(msg);
+}
+
+/* ===== Statistics ===== */
+function openStats(){ $('statsModal').style.display='flex'; drawStats(); }
+function closeStats(){ $('statsModal').style.display='none'; }
+function drawStats(){
+  const cvs=$('statsCanvas'); const ctx=cvs.getContext('2d'); const W=cvs.width, H=cvs.height; ctx.clearRect(0,0,W,H);
+  const entries=Object.entries(state.members||{}).map(([k,v])=>({name:k.replace(/_/g,' '), coins:(v&&v.coins)||0}));
+  if(entries.length===0){ ctx.fillStyle='#666'; ctx.fillText('Noch keine Teamdaten', 20, 40); return; }
+  const barW=40, gap=30, startX=40, baseY=300, scale=6;
+  entries.forEach((e,i)=>{
+    const x=startX + i*(barW+gap);
+    const h=Math.max(8, Math.min(220, e.coins*scale));
+    ctx.fillStyle=i%2? '#6cb6ff':'#2fd08f';
+    ctx.fillRect(x, baseY-h, barW, h);
+    ctx.fillStyle='#333'; ctx.fillText(e.name+': '+e.coins, x-6, baseY+20);
+  });
+}
+
+/* ===== Events ===== */
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button.toggle'); if(!t) return;
+  const id=t.getAttribute('data-target'); const sec=document.getElementById(id); if(!sec) return;
+  const collapsed=sec.classList.toggle('collapsed'); t.textContent=collapsed?'▶':'▼';
+});
+$('openSettings').onclick=()=>{
+  $('profileName').value = state.me.name||'';
+  $('teamId').value = state.fb.teamId||'';
+  $('fbConfig').value = state.fb.cfg? JSON.stringify(state.fb.cfg):'';
+  $('themeSel').value = state.ui.theme||'light';
+  $('bgSel').value = state.ui.bg||'gradient';
+  $('contrastSel').value = state.ui.contrast||'auto';
+  $('settingsModal').style.display='flex';
+  handleInviteUI();
+};
+$('closeSettings').onclick=()=> $('settingsModal').style.display='none';
+$('saveSettings').onclick=()=>{
+  state.me.name = ($('profileName').value||'Ich').trim();
+  state.fb.teamId = ($('teamId').value||'').trim();
+  try{
+    const cfgText = $('fbConfig').value.trim();
+    state.fb.cfg = cfgText? JSON.parse(cfgText) : null;
+  }catch(e){ alert('Firebase Config ist kein gültiges JSON.'); return; }
+  state.ui.theme = $('themeSel').value;
+  state.ui.bg = $('bgSel').value;
+  state.ui.contrast = $('contrastSel').value;
+  save(); setBodyTheme(); initFirebase(); syncUpload(true);
+  $('settingsModal').style.display='none';
+};
+$('testSync').onclick=()=> initFirebase(true);
+$('resetDay').onclick=()=>{ if(confirm('Heutigen Fortschritt komplett zurücksetzen?')){ state.me.coins=0; state.history=[]; state.puzzle=false; state.goalShown=false; state.challenge={date:'',text:'',done:false,rerolled:false}; save(); renderAll(); syncUpload(true); } };
+$('openPuzzle').onclick=openPuzzleModal; $('closePuzzle').onclick=closePuzzleModal;
+$('openStats').onclick=openStats; $('closeStats').onclick=closeStats;
+
+/* ===== Boot ===== */
+function renderAll(){ renderHUD(); renderSections(); renderHistory(); setBodyTheme(); pickDailyChallenge(); updateChallengeUI(); }
+function recomputeTeam(){ const m=state.members||{}; let sum=0; Object.values(m).forEach(v=> sum += (v&&v.coins)||0 ); state.team.coins=sum; }
+function init(){ recomputeTeam(); renderAll(); tryAutoJoinFromHash(); initFirebase(); }
+init();
+
+
+/* ===== Invite (Link only) ===== */
+function encodeCfg(obj){ try{ return encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(obj)||"")))); }catch(e){ return ""; } }
+function decodeCfg(b64){ try{ return JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(b64))))); }catch(e){ return null; } }
+
+function buildInviteLink(){
+  if(!state.fb || !state.fb.cfg){ alert('Bitte zuerst die Firebase-Config speichern.'); return ""; }
+  if(!state.fb.teamId){ alert('Bitte zuerst eine Team-ID setzen.'); return ""; }
+  const base = location.origin + location.pathname;
+  const cfg = encodeCfg(state.fb.cfg);
+  const url = `${base}#join?team=${encodeURIComponent(state.fb.teamId)}&cfg=${cfg}`;
+  return url;
+}
+
+function handleInviteUI(){
+  const make=$('inviteMake'), copy=$('inviteCopy'), out=$('inviteLink');
+  if(make){ make.onclick=()=>{ const u=buildInviteLink(); if(u){ out.value=u; copy.disabled=false; toast('Einladungslink erzeugt'); } }; }
+  if(copy){ copy.onclick=async()=>{ try{ await navigator.clipboard.writeText(out.value||''); toast('Link kopiert'); }catch(e){ alert('Kopieren nicht möglich – Link manuell markieren.'); } }; }
+}
+
+/* Auto-Join via #join?team=...&cfg=... */
+function tryAutoJoinFromHash(){
+  if(!location.hash.startsWith('#join?')) return;
+  const qs = location.hash.slice(6);
+  const p = new URLSearchParams(qs);
+  const team = p.get('team')||'';
+  const cfgb64 = p.get('cfg')||'';
+  const cfg = decodeCfg(cfgb64);
+  if(team && cfg){
+    state.fb.teamId = team;
+    state.fb.cfg = cfg;
+    // If no name set, ask once
+    if(!state.me.name || state.me.name==='Ich'){
+      const nm = prompt('Willkommen! Bitte deinen Namen eingeben (z. B. Michi):','');
+      if(nm && nm.trim()){ state.me.name = nm.trim(); }
+    }
+    save(); setBodyTheme(); initFirebase(); syncUpload(true);
+    // Clean hash to avoid re-joining
+    history.replaceState(null, '', location.pathname + location.search);
+    toast('Team-Beitritt erfolgreich ✔');
+  }
+}
+
+/* ===== PWA ===== */
+
+/* ===== In-Heute: Safe wrapper for taskRow (no brittle edits) ===== */
+(function(){
+  const tryWrap = ()=>{
+    if(typeof window.taskRow !== 'function') { requestAnimationFrame(tryWrap); return; }
+    const _orig = window.taskRow;
+    window.taskRow = function(task, dueLabel, origin='core'){
+      const row = _orig(task, dueLabel, origin);
+      try{
+        row.dataset.taskId = task && task.id ? task.id : '';
+        const actions = row.querySelector('.actions');
+        if(!actions) return row;
+
+        if(dueLabel && dueLabel.trim() !== '') {
+          actions.innerHTML = '';
+          const mv = document.createElement('button');
+          mv.className = 'primary';
+          mv.textContent = '➡ In Heute verschieben';
+          mv.onclick = ()=> forceIntoToday(task.id);
+          actions.appendChild(mv);
+        } else {
+          const btn = actions.querySelector('button');
+          if(btn){
+            const prev = btn.onclick;
+            btn.onclick = ()=>{ try{ clearForced(task.id); }catch(e){}; if(prev) prev(); };
+          }
+        }
+      }catch(e){}
+      return row;
+    };
+  };
+  tryWrap();
+})();
+
+window.addEventListener('error', e=>{ try{ showBanner('Fehler: '+(e.message||'unbekannt')); }catch(_){} });
+</script>
+</body>
+</html>
